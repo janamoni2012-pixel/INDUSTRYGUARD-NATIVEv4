@@ -1,10 +1,11 @@
 
-name: Build INDUSTRYGUARD APK
+name: Build INDUSTRYGUARD Android APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
 
 jobs:
   build:
@@ -27,42 +28,49 @@ jobs:
 
       - name: Extract project ZIP
         run: |
-          mkdir -p project
-          unzip -q INDUSTRYGUARD-Native-HC05-Ready.zip -d project
-          test -f project/INDUSTRYGUARD-main/package.json
+          mkdir -p source
+          unzip -q INDUSTRYGUARD-Native-HC05-Ready.zip -d source
+          test -f source/INDUSTRYGUARD-main/package.json
 
-      - name: Install dependencies
-        working-directory: project/INDUSTRYGUARD-main
+      - name: Install project dependencies
+        working-directory: source/INDUSTRYGUARD-main
         run: npm ci
 
-      - name: Build dashboard
-        working-directory: project/INDUSTRYGUARD-main
+      - name: Install Android platform
+        working-directory: source/INDUSTRYGUARD-main
+        run: npm install @capacitor/android@^7.4.3
+
+      - name: Build web dashboard
+        working-directory: source/INDUSTRYGUARD-main
         run: npm run build
 
       - name: Generate Android project
-        working-directory: project/INDUSTRYGUARD-main
+        working-directory: source/INDUSTRYGUARD-main
         run: npx cap add android
 
-      - name: Add native Bluetooth plugin
-        working-directory: project/INDUSTRYGUARD-main
+      - name: Add native HC-05 Bluetooth plugin
+        working-directory: source/INDUSTRYGUARD-main
         run: |
           mkdir -p android/app/src/main/java/com/industryguard/app
+
           cp android-native/app/src/main/java/com/industryguard/app/IndustryGuardPlugin.java android/app/src/main/java/com/industryguard/app/
+
           cp android-native/app/src/main/java/com/industryguard/app/MainActivity.java android/app/src/main/java/com/industryguard/app/
+
           python3 scripts/patch_android_manifest.py
 
       - name: Sync Capacitor
-        working-directory: project/INDUSTRYGUARD-main
+        working-directory: source/INDUSTRYGUARD-main
         run: npx cap sync android
 
-      - name: Build APK
-        working-directory: project/INDUSTRYGUARD-main/android
+      - name: Build Android APK
+        working-directory: source/INDUSTRYGUARD-main/android
         run: ./gradlew assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: INDUSTRYGUARD-APK
-          path: project/INDUSTRYGUARD-main/android/app/build/outputs/apk/debug/app-debug.apk
+          path: source/INDUSTRYGUARD-main/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           
