@@ -32,15 +32,15 @@ jobs:
           unzip -q INDUSTRYGUARD-Native-HC05-Ready.zip -d source
           test -f source/INDUSTRYGUARD-main/package.json
 
-      - name: Install project dependencies
+      - name: Install dependencies
         working-directory: source/INDUSTRYGUARD-main
-        run: npm ci
+        run: npm install
 
-      - name: Install Android platform
+      - name: Install Capacitor Android
         working-directory: source/INDUSTRYGUARD-main
         run: npm install @capacitor/android@^7.4.3
 
-      - name: Build web dashboard
+      - name: Build dashboard
         working-directory: source/INDUSTRYGUARD-main
         run: npm run build
 
@@ -48,22 +48,19 @@ jobs:
         working-directory: source/INDUSTRYGUARD-main
         run: npx cap add android
 
-      - name: Add native HC-05 Bluetooth plugin
+      - name: Add Bluetooth plugin
         working-directory: source/INDUSTRYGUARD-main
         run: |
           mkdir -p android/app/src/main/java/com/industryguard/app
-
           cp android-native/app/src/main/java/com/industryguard/app/IndustryGuardPlugin.java android/app/src/main/java/com/industryguard/app/
-
           cp android-native/app/src/main/java/com/industryguard/app/MainActivity.java android/app/src/main/java/com/industryguard/app/
-
           python3 scripts/patch_android_manifest.py
 
       - name: Sync Capacitor
         working-directory: source/INDUSTRYGUARD-main
         run: npx cap sync android
 
-      - name: Build Android APK
+      - name: Build APK
         working-directory: source/INDUSTRYGUARD-main/android
         run: ./gradlew assembleDebug
 
