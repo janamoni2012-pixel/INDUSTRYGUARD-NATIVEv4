@@ -1,1 +1,68 @@
 
+name: Build INDUSTRYGUARD APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Extract project ZIP
+        run: |
+          mkdir -p project
+          unzip -q INDUSTRYGUARD-Native-HC05-Ready.zip -d project
+          test -f project/INDUSTRYGUARD-main/package.json
+
+      - name: Install dependencies
+        working-directory: project/INDUSTRYGUARD-main
+        run: npm ci
+
+      - name: Build dashboard
+        working-directory: project/INDUSTRYGUARD-main
+        run: npm run build
+
+      - name: Generate Android project
+        working-directory: project/INDUSTRYGUARD-main
+        run: npx cap add android
+
+      - name: Add native Bluetooth plugin
+        working-directory: project/INDUSTRYGUARD-main
+        run: |
+          mkdir -p android/app/src/main/java/com/industryguard/app
+          cp android-native/app/src/main/java/com/industryguard/app/IndustryGuardPlugin.java android/app/src/main/java/com/industryguard/app/
+          cp android-native/app/src/main/java/com/industryguard/app/MainActivity.java android/app/src/main/java/com/industryguard/app/
+          python3 scripts/patch_android_manifest.py
+
+      - name: Sync Capacitor
+        working-directory: project/INDUSTRYGUARD-main
+        run: npx cap sync android
+
+      - name: Build APK
+        working-directory: project/INDUSTRYGUARD-main/android
+        run: ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: INDUSTRYGUARD-APK
+          path: project/INDUSTRYGUARD-main/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          
