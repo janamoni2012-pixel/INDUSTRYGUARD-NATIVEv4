@@ -34,13 +34,9 @@ jobs:
 
       - name: Install dependencies
         working-directory: source/INDUSTRYGUARD-main
-        run: npm install
+        run: npm install --no-audit --no-fund @capacitor/android@^7.4.3
 
-      - name: Install Capacitor Android
-        working-directory: source/INDUSTRYGUARD-main
-        run: npm install @capacitor/android@^7.4.3
-
-      - name: Build dashboard
+      - name: Build web dashboard
         working-directory: source/INDUSTRYGUARD-main
         run: npm run build
 
@@ -48,19 +44,22 @@ jobs:
         working-directory: source/INDUSTRYGUARD-main
         run: npx cap add android
 
-      - name: Add Bluetooth plugin
+      - name: Install native Bluetooth plugin
         working-directory: source/INDUSTRYGUARD-main
         run: |
           mkdir -p android/app/src/main/java/com/industryguard/app
+
           cp android-native/app/src/main/java/com/industryguard/app/IndustryGuardPlugin.java android/app/src/main/java/com/industryguard/app/
+
           cp android-native/app/src/main/java/com/industryguard/app/MainActivity.java android/app/src/main/java/com/industryguard/app/
+
           python3 scripts/patch_android_manifest.py
 
       - name: Sync Capacitor
         working-directory: source/INDUSTRYGUARD-main
         run: npx cap sync android
 
-      - name: Build APK
+      - name: Build Android APK
         working-directory: source/INDUSTRYGUARD-main/android
         run: ./gradlew assembleDebug
 
@@ -70,4 +69,3 @@ jobs:
           name: INDUSTRYGUARD-APK
           path: source/INDUSTRYGUARD-main/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          
